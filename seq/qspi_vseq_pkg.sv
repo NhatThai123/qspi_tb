@@ -1,0 +1,26 @@
+package qspi_vseq_pkg;
+  timeunit 1ns;
+  timeprecision 1ps;
+  import uvm_pkg::*;
+  import apb_agent_pkg::*;
+  import qspi_types_pkg::*;
+  import qspi_cfg_pkg::*;
+  import qspi_ral_pkg::*;
+  import qspi_chk_pkg::*;
+  import qspi_agent_pkg::*;
+  import axi_slave_agent_pkg::*;
+  import axil_master_agent_pkg::*;
+  `include "uvm_macros.svh"
+  `include "tb/seq/qspi_vsequencer.sv"
+  `include "tb/seq/qspi_apb_raw_seq.sv"
+  `include "tb/seq/qspi_pio_cmd.sv"
+  `include "tb/seq/qspi_pio_base_vseq.sv"
+  `include "tb/seq/qspi_pio_transfer_vseq.sv"
+  `include "tb/seq/qspi_pio_sweep_vseq.sv"
+  `include "tb/seq/qspi_pio_contract_vseq.sv"
+  `include "tb/seq/qspi_xip_read_seq.sv"
+  `include "tb/seq/qspi_dma_base_vseq.sv"
+  `include "tb/seq/qspi_dma_contract_vseq.sv"
+  `include "tb/seq/qspi_xip_base_vseq.sv"
+  `include "tb/seq/qspi_xip_contract_vseq.sv"
+endpackage
