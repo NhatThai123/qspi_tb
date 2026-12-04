@@ -92,6 +92,7 @@ class qspi_xip_b2b_burst_seq extends uvm_sequence #(axil_master_transaction);
   int unsigned            dyn_clk_div         = 1;
   int unsigned            dyn_frame_sclk_edges = 75;
   bit                     dyn_is_err_path     = 1'b0;
+  int unsigned            ar_gap              = 0;   // so chu ky nghi truoc moi AR (0 = back-to-back that su)
   axil_master_cfg         axil_cfg_h          = null;
   axil_master_transaction rsp_qs[$];
 
@@ -112,7 +113,7 @@ class qspi_xip_b2b_burst_seq extends uvm_sequence #(axil_master_transaction);
       start_item(req_item);
       req_item.addr        = addrs[k];
       req_item.prot        = prot;
-      req_item.ar_delay    = 0;
+      req_item.ar_delay    = ar_gap;
       req_item.ready_delay = 0;
       req_item.rready_mode = AXIL_RREADY_PRE_ASSERT;
       req_item.pipeline_ar = 1'b1;

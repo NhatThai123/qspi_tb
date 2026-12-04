@@ -24,6 +24,14 @@ class qspi_xip_test extends qspi_base_test;
       xip_case = values[0];
     end
     canon_case = qspi_xip_contract_vseq::canonical_xip_case(xip_case);
+    values.delete();
+    if (cli.get_arg_values("+QSPI_XIP_RDATA_ORDER=", values) > 0) begin
+      case (values[0].toupper())
+        "LE": cfg.xip_rdata_le = 1'b1;
+        "BE": cfg.xip_rdata_le = 1'b0;
+        default: `uvm_fatal("QSPI_XIP_PLUSARG", "+QSPI_XIP_RDATA_ORDER must be LE or BE")
+      endcase
+    end
   endfunction
 
   virtual function void build_phase(uvm_phase phase);

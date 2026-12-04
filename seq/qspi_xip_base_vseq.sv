@@ -13,6 +13,7 @@ class qspi_xip_base_vseq extends uvm_sequence #(uvm_sequence_item);
 
   // Active XIP profile tracked for dynamic AXI4-Lite timeout budgeting
   bit [2:0]    active_clk_div            = 3'd1;
+  int unsigned b2b_gap                   = 0;   // +QSPI_XIP_B2B_GAP=n : khoang nghi giua cac AR trong TC_010
   int unsigned active_frame_sclk_edges   = 75;
   bit          active_expect_err_budget  = 1'b0;
 
@@ -136,9 +137,10 @@ class qspi_xip_base_vseq extends uvm_sequence #(uvm_sequence_item);
   virtual function void preload_flash_word_msb(bit [31:0] flash_addr, bit [31:0] word_msb);
     if (p_sequencer.flash_slave == null)
       `uvm_fatal("XIP_VSEQ_MEM", "Cannot preload flash word: flash_slave handle is null")
-    // rtl/qspi_controller.v:663 + rtl/xip.v:165 return Flash[flash_addr+0..3] MSB-first in AXI RDATA.
+    // Thu tu byte theo cfg.xip_rdata_le (xem qspi_env_cfg): word luon la gia tri mong doi tren s_rdata.
     for (int i = 0; i < 4; i++) begin
-      p_sequencer.flash_slave.set_mem_byte(flash_addr + i, word_msb[8*(3-i) +: 8]);
+      p_sequencer.flash_slave.set_mem_byte(flash_addr + i,
+        p_sequencer.cfg.xip_rdata_le ? word_msb[8*i +: 8] : word_msb[8*(3-i) +: 8]);
     end
     if (p_sequencer.xip_sb != null)
       p_sequencer.xip_sb.preload_word_msb(flash_addr, word_msb);
@@ -415,6 +417,7 @@ class qspi_xip_base_vseq extends uvm_sequence #(uvm_sequence_item);
     foreach (addrs[i]) b2b_seq.addrs.push_back(addrs[i]);
     b2b_seq.use_dynamic_budget   = (p_sequencer.cfg.axil_cfg_h != null);
     b2b_seq.axil_cfg_h           = p_sequencer.cfg.axil_cfg_h;
+    b2b_seq.ar_gap               = b2b_gap;
     b2b_seq.dyn_clk_div          = int'(active_clk_div);
     b2b_seq.dyn_frame_sclk_edges = active_frame_sclk_edges;
     b2b_seq.dyn_is_err_path      = active_expect_err_budget;

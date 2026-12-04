@@ -231,9 +231,10 @@ class qspi_xip_sb extends uvm_scoreboard;
   endfunction
 
   function void preload_word_msb(input bit [31:0] base_addr, input bit [31:0] word);
-    // rtl/qspi_controller.v:663 + rtl/xip.v:165 return Flash[base+0..3] MSB-first in 32-bit RDATA.
+    // Thu tu byte theo cfg.xip_rdata_le: LE -> Flash[base+0] la byte thap cua RDATA; MSB-first -> byte cao.
     for (int i = 0; i < 4; i++) begin
-      flash_ref_mem[base_addr + i] = word[8*(3-i) +: 8];
+      flash_ref_mem[base_addr + i] = (cfg != null && cfg.xip_rdata_le) ? word[8*i +: 8]
+                                                                        : word[8*(3-i) +: 8];
     end
   endfunction
 
@@ -247,6 +248,7 @@ class qspi_xip_sb extends uvm_scoreboard;
     input bit [7:0] b0, input bit [7:0] b1,
     input bit [7:0] b2, input bit [7:0] b3
   );
+    if (cfg != null && cfg.xip_rdata_le) return {b3, b2, b1, b0};
     return {b0, b1, b2, b3};
   endfunction
 

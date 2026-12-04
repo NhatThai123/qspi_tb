@@ -4,6 +4,9 @@
 class qspi_xip_contract_vseq extends qspi_xip_base_vseq;
   `uvm_object_utils(qspi_xip_contract_vseq)
 
+  // +QSPI_XIP_CLK_DIV=n (0..7): chay lai cac case o clk_div khac (mac dinh 1). Dung de khoanh vung bug phu thuoc clk_div.
+  int unsigned xip_clk_div = 1;
+
   function new(string name = "qspi_xip_contract_vseq");
     super.new(name);
   endfunction
@@ -175,7 +178,7 @@ class qspi_xip_contract_vseq extends qspi_xip_base_vseq;
       bit en_ctrl, en_xip;
       en_ctrl = combos[i][0];
       en_xip  = combos[i][1];
-      configure_xip(.addr_bytes_enc(2'b01), .read_opcode(8'h03), .clk_div(3'd1),
+      configure_xip(.addr_bytes_enc(2'b01), .read_opcode(8'h03), .clk_div(3'(xip_clk_div)),
                     .enable_ctrl(en_ctrl), .enable_xip(en_xip));
       issue_xip_read(.addr(addr), .rsp_tr(rsp_tr), .expect_ar_timeout(1'b1), .ar_timeout_cycles(32));
       if (p_sequencer.cfg.flash_vif.qspi_cs_n !== 1'b1) begin
@@ -190,7 +193,7 @@ class qspi_xip_contract_vseq extends qspi_xip_base_vseq;
       request_reset();
     end
 
-    configure_xip(.addr_bytes_enc(2'b01), .read_opcode(8'h03), .clk_div(3'd1),
+    configure_xip(.addr_bytes_enc(2'b01), .read_opcode(8'h03), .clk_div(3'(xip_clk_div)),
                   .enable_ctrl(1'b1), .enable_xip(1'b1));
     issue_xip_read(.addr(addr), .rsp_tr(rsp_tr), .exp_resp(2'b00),
                    .check_data(1'b1), .exp_data(exp_word));
@@ -207,7 +210,7 @@ class qspi_xip_contract_vseq extends qspi_xip_base_vseq;
 
     configure_xip(.cmd_lanes(2'b00), .addr_lanes(2'b00), .data_lanes(2'b10),
                   .addr_bytes_enc(2'b01), .dummy_cycles(4'd8), .read_opcode(8'h6B),
-                  .clk_div(3'd1), .quad_en(1'b0));
+                  .clk_div(3'(xip_clk_div)), .quad_en(1'b0));
     stop_chk = 1'b0;
     fork
       begin
@@ -227,7 +230,7 @@ class qspi_xip_contract_vseq extends qspi_xip_base_vseq;
                        .check_data(1'b1), .exp_data(32'hA55A_1234));
         configure_xip(.cmd_lanes(2'b00), .addr_lanes(2'b10), .data_lanes(2'b10),
                       .addr_bytes_enc(2'b01), .mode_en(1'b1), .dummy_cycles(4'd6),
-                      .read_opcode(8'hEB), .mode_bits(8'h00), .clk_div(3'd1), .quad_en(1'b0));
+                      .read_opcode(8'hEB), .mode_bits(8'h00), .clk_div(3'(xip_clk_div)), .quad_en(1'b0));
         issue_xip_read(.addr(32'h0000_0104), .rsp_tr(rsp_tr), .exp_resp(2'b00),
                        .check_data(1'b1), .exp_data(32'h5AA5_4321));
         stop_chk = 1'b1;
@@ -247,13 +250,13 @@ class qspi_xip_contract_vseq extends qspi_xip_base_vseq;
 
     configure_xip(.cmd_lanes(2'b00), .addr_lanes(2'b00), .data_lanes(2'b10),
                   .addr_bytes_enc(2'b01), .dummy_cycles(4'd8), .read_opcode(8'h6B),
-                  .clk_div(3'd1), .quad_en(1'b1));
+                  .clk_div(3'(xip_clk_div)), .quad_en(1'b1));
     issue_xip_read(.addr(32'h0000_0200), .rsp_tr(rsp_tr), .exp_resp(2'b00),
                    .check_data(1'b1), .exp_data(32'hDEAD_BEEF));
 
     configure_xip(.cmd_lanes(2'b00), .addr_lanes(2'b10), .data_lanes(2'b10),
                   .addr_bytes_enc(2'b01), .mode_en(1'b1), .dummy_cycles(4'd6),
-                  .read_opcode(8'hEB), .mode_bits(8'hA5), .clk_div(3'd1), .quad_en(1'b1));
+                  .read_opcode(8'hEB), .mode_bits(8'hA5), .clk_div(3'(xip_clk_div)), .quad_en(1'b1));
     issue_xip_read(.addr(32'h0000_0204), .rsp_tr(rsp_tr), .exp_resp(2'b00),
                    .check_data(1'b1), .exp_data(32'hCAFE_F00D));
   endtask
@@ -328,7 +331,7 @@ class qspi_xip_contract_vseq extends qspi_xip_base_vseq;
   virtual task run_tc008_rready_backpress_short();
     axil_master_transaction rsp_tr;
     clear_flash_memory();
-    configure_xip(.addr_bytes_enc(2'b01), .read_opcode(8'h03), .clk_div(3'd1));
+    configure_xip(.addr_bytes_enc(2'b01), .read_opcode(8'h03), .clk_div(3'(xip_clk_div)));
     for (int unsigned d = 1; d <= 3; d++) begin
       logic [31:0] a, w;
       a = 32'h0000_0580 + 4*d;
@@ -346,7 +349,7 @@ class qspi_xip_contract_vseq extends qspi_xip_base_vseq;
     int unsigned delays[3];
     delays = '{10, 25, 50};
     clear_flash_memory();
-    configure_xip(.addr_bytes_enc(2'b01), .read_opcode(8'h03), .clk_div(3'd1));
+    configure_xip(.addr_bytes_enc(2'b01), .read_opcode(8'h03), .clk_div(3'(xip_clk_div)));
     foreach (delays[i]) begin
       logic [31:0] a, w;
       a = 32'h0000_05C0 + 4*i;
@@ -363,7 +366,7 @@ class qspi_xip_contract_vseq extends qspi_xip_base_vseq;
     axil_master_transaction rsp_qs[$];
     logic [31:0] addrs[$], exp_w[$];
     clear_flash_memory();
-    configure_xip(.addr_bytes_enc(2'b01), .read_opcode(8'h03), .clk_div(3'd1));
+    configure_xip(.addr_bytes_enc(2'b01), .read_opcode(8'h03), .clk_div(3'(xip_clk_div)));
     for (int unsigned i = 0; i < 5; i++) begin
       logic [31:0] a, w;
       a = 32'h0000_0600 + 4*i;
@@ -375,17 +378,22 @@ class qspi_xip_contract_vseq extends qspi_xip_base_vseq;
     issue_xip_burst_b2b(addrs, exp_w, rsp_qs, 1'b1);
   endtask
 
+  // VPlan XIP_TC_011: quet NGAU NHIEN du 8 gia tri s_arprot[2:0]. Spec 3.3/5.7: arprot khong duoc dien giai
+  // -> moi lan doc cung 1 dia chi phai tra OKAY va cung du lieu.
   virtual task run_tc011_arprot_sweep();
     axil_master_transaction rsp_tr;
+    logic [2:0] order[$];
+    logic [31:0] a = 32'h0000_0680;
+    logic [31:0] w = 32'h4455_66AA;
     clear_flash_memory();
-    configure_xip(.addr_bytes_enc(2'b01), .read_opcode(8'h03), .clk_div(3'd1));
-    for (int p = 0; p < 8; p++) begin
-      logic [31:0] a, w;
-      a = 32'h0000_0680 + 4*p;
-      w = 32'h4455_6600 + p;
-      preload_flash_word_msb(a, w);
+    configure_xip(.addr_bytes_enc(2'b01), .read_opcode(8'h03), .clk_div(3'(xip_clk_div)));
+    preload_flash_word_msb(a, w);
+    for (int p = 0; p < 8; p++) order.push_back(3'(p));
+    order.shuffle();
+    foreach (order[i]) begin
+      `uvm_info("XIP_TC011", $sformatf("read #%0d arprot=3'b%03b", i, order[i]), UVM_MEDIUM)
       issue_xip_read(.addr(a), .rsp_tr(rsp_tr), .exp_resp(2'b00),
-                     .check_data(1'b1), .exp_data(w), .prot(3'(p)));
+                     .check_data(1'b1), .exp_data(w), .prot(order[i]));
     end
   endtask
 
@@ -394,7 +402,7 @@ class qspi_xip_contract_vseq extends qspi_xip_base_vseq;
     clear_flash_memory();
     preload_flash_word_msb(32'h0000_0700, 32'h4433_2211);
     preload_flash_word_msb(32'h0000_0704, 32'h8877_6655);
-    configure_xip(.addr_bytes_enc(2'b01), .read_opcode(8'h03), .clk_div(3'd1));
+    configure_xip(.addr_bytes_enc(2'b01), .read_opcode(8'h03), .clk_div(3'(xip_clk_div)));
     for (int off = 1; off <= 3; off++) begin
       issue_xip_read(.addr(32'h0000_0700 + off), .rsp_tr(rsp_tr),
                      .exp_resp(2'b00), .check_data(1'b0), .char_unaligned(1'b1));
@@ -408,42 +416,70 @@ class qspi_xip_contract_vseq extends qspi_xip_base_vseq;
   // ---------------------------------------------------------------------------
   // Domain 3: XIP_TC_013 .. XIP_TC_017
   // ---------------------------------------------------------------------------
+  // VPlan XIP_TC_013: Flash B0=0x12,B1=0x34,B2=0x56,B3=0x78 tai dia chi A; doc 32-bit qua AXI.
+  // Mong doi (VPlan): Little-Endian -> s_rdata = 32'h7856_3412. Fail neu ra 32'h1234_5678 (Big-Endian shift).
+  // Case nay luon bat xip_rdata_le=1 de scoreboard cung dung oracle LE.
   virtual task run_tc013_endianness();
     axil_master_transaction rsp_tr;
     bit [31:0] a;
-    a = 32'h0000_0800;
+    p_sequencer.cfg.xip_rdata_le = 1'b1;
     clear_flash_memory();
+    configure_xip(.addr_bytes_enc(2'b01), .read_opcode(8'h03), .clk_div(3'(xip_clk_div)));
+    a = 32'h0000_0800;
     preload_flash_byte(a + 0, 8'h12);
     preload_flash_byte(a + 1, 8'h34);
     preload_flash_byte(a + 2, 8'h56);
     preload_flash_byte(a + 3, 8'h78);
-    configure_xip(.addr_bytes_enc(2'b01), .read_opcode(8'h03), .clk_div(3'd1));
-    // rtl/qspi_controller.v:663 + rtl/xip.v:165 pack sequential Flash bytes MSB-first into AXI RDATA.
     issue_xip_read(.addr(a), .rsp_tr(rsp_tr), .exp_resp(2'b00),
-                   .check_data(1'b1), .exp_data(32'h1234_5678));
+                   .check_data(1'b1), .exp_data(32'h7856_3412));
+    // Mau bat doi xung thu 2 de loai tru truong hop trung hop ngau nhien
+    a = 32'h0000_0810;
+    preload_flash_byte(a + 0, 8'h9A);
+    preload_flash_byte(a + 1, 8'hBC);
+    preload_flash_byte(a + 2, 8'hDE);
+    preload_flash_byte(a + 3, 8'hF0);
+    issue_xip_read(.addr(a), .rsp_tr(rsp_tr), .exp_resp(2'b00),
+                   .check_data(1'b1), .exp_data(32'hF0DE_BC9A));
   endtask
 
+  // VPlan XIP_TC_014: ADDR_BYTES=2'b01 (3-byte), doc dia chi ngau nhien 0x000000..0xFFFFFF
+  // (gom 2 bien 0x000000/0xFFFFFC). Xip_sb do 24 bit dia chi tren SPI va doi chieu du lieu.
   virtual task run_tc014_addr_3byte();
     axil_master_transaction rsp_tr;
+    logic [31:0] a, w;
     clear_flash_memory();
-    preload_flash_word_msb(32'h0012_3450, 32'h3322_1100);
-    configure_xip(.addr_bytes_enc(2'b01), .read_opcode(8'h03), .clk_div(3'd1));
-    issue_xip_read(.addr(32'hAA12_3450), .rsp_tr(rsp_tr), .exp_resp(2'b00),
-                   .check_data(1'b1), .exp_data(32'h3322_1100));
-    issue_xip_read(.addr(32'h5512_3450), .rsp_tr(rsp_tr), .exp_resp(2'b00),
-                   .check_data(1'b1), .exp_data(32'h3322_1100));
+    configure_xip(.addr_bytes_enc(2'b01), .read_opcode(8'h03), .clk_div(3'(xip_clk_div)));
+    for (int i = 0; i < 16; i++) begin
+      case (i)
+        0:       a = 32'h0000_0000;
+        1:       a = 32'h00FF_FFFC;
+        default: a = {8'h00, 22'($urandom_range(0, 22'h3FFFFF)), 2'b00};
+      endcase
+      w = $urandom();
+      preload_flash_word_msb(a, w);
+      issue_xip_read(.addr(a), .rsp_tr(rsp_tr), .exp_resp(2'b00),
+                     .check_data(1'b1), .exp_data(w));
+    end
   endtask
 
+  // VPlan XIP_TC_015: ADDR_BYTES=2'b10 (4-byte), doc vung cao 0x0100_0000..0x02FF_FFFF
+  // (gom 2 bien 0x0100_0000/0x02FF_FFFC). Xip_sb do 32 bit dia chi tren SPI.
   virtual task run_tc015_addr_4byte();
     axil_master_transaction rsp_tr;
+    logic [31:0] a, w;
     clear_flash_memory();
-    preload_flash_word_msb(32'h0034_5678, 32'h1111_AAAA);
-    preload_flash_word_msb(32'h0234_5678, 32'h9999_BBBB);
-    configure_xip(.addr_bytes_enc(2'b10), .read_opcode(8'h03), .clk_div(3'd1));
-    issue_xip_read(.addr(32'h0234_5678), .rsp_tr(rsp_tr), .exp_resp(2'b00),
-                   .check_data(1'b1), .exp_data(32'h9999_BBBB));
-    issue_xip_read(.addr(32'h0034_5678), .rsp_tr(rsp_tr), .exp_resp(2'b00),
-                   .check_data(1'b1), .exp_data(32'h1111_AAAA));
+    configure_xip(.addr_bytes_enc(2'b10), .read_opcode(8'h03), .clk_div(3'(xip_clk_div)));
+    for (int i = 0; i < 16; i++) begin
+      case (i)
+        0:       a = 32'h0100_0000;
+        1:       a = 32'h02FF_FFFC;
+        default: a = 32'h0100_0000 + (32'($urandom_range(0, 32'h01FF_FFFF >> 2)) << 2);
+      endcase
+      w = $urandom();
+      preload_flash_word_msb(a, w);
+      issue_xip_read(.addr(a), .rsp_tr(rsp_tr), .exp_resp(2'b00),
+                     .check_data(1'b1), .exp_data(w));
+    end
   endtask
 
   virtual task run_tc016_addr_boundary_16mb();
@@ -452,7 +488,7 @@ class qspi_xip_contract_vseq extends qspi_xip_base_vseq;
     preload_flash_word_msb(32'h0000_0000, 32'h1111_2222);
     preload_flash_word_msb(32'h00FF_FFFC, 32'hAAAA_5555);
     preload_flash_word_msb(32'h0100_0000, 32'hBBBB_6666);
-    configure_xip(.addr_bytes_enc(2'b10), .read_opcode(8'h03), .clk_div(3'd1));
+    configure_xip(.addr_bytes_enc(2'b10), .read_opcode(8'h03), .clk_div(3'(xip_clk_div)));
     issue_xip_read(.addr(32'h00FF_FFFC), .rsp_tr(rsp_tr), .exp_resp(2'b00),
                    .check_data(1'b1), .exp_data(32'hAAAA_5555));
     issue_xip_read(.addr(32'h0100_0000), .rsp_tr(rsp_tr), .exp_resp(2'b00),
@@ -461,16 +497,18 @@ class qspi_xip_contract_vseq extends qspi_xip_base_vseq;
                    .check_data(1'b1), .exp_data(32'h1111_2222));
   endtask
 
+  // VPlan XIP_TC_017: All 0s, All 1s, Walking 1s, Walking 0s (du 32 bit), 0x5555AAAA.
   virtual task run_tc017_data_patterns();
     axil_master_transaction rsp_tr;
     logic [31:0] pats[$];
-    pats = '{32'h0000_0000, 32'hFFFF_FFFF, 32'h55AA_55AA, 32'hAA55_AA55};
-    for (int b = 0; b < 32; b += 4) begin
-      pats.push_back(32'h1 << b);
-      pats.push_back(~(32'h1 << b));
-    end
+    pats.push_back(32'h0000_0000);
+    pats.push_back(32'hFFFF_FFFF);
+    pats.push_back(32'h5555_AAAA);
+    pats.push_back(32'hAAAA_5555);
+    for (int b = 0; b < 32; b++) pats.push_back(32'h1 << b);     // walking 1s
+    for (int b = 0; b < 32; b++) pats.push_back(~(32'h1 << b));  // walking 0s
     clear_flash_memory();
-    configure_xip(.addr_bytes_enc(2'b01), .read_opcode(8'h03), .clk_div(3'd1));
+    configure_xip(.addr_bytes_enc(2'b01), .read_opcode(8'h03), .clk_div(3'(xip_clk_div)));
     foreach (pats[i]) begin
       logic [31:0] a;
       a = 32'h0000_1000 + (i * 4);
@@ -494,7 +532,7 @@ class qspi_xip_contract_vseq extends qspi_xip_base_vseq;
       w = 32'hC1D0_0000 + i;
       preload_flash_word_msb(a, w);
       configure_xip(.cmd_lanes(lanes[i]), .addr_lanes(2'b00), .data_lanes(2'b00),
-                    .addr_bytes_enc(2'b01), .read_opcode(8'h03), .clk_div(3'd1),
+                    .addr_bytes_enc(2'b01), .read_opcode(8'h03), .clk_div(3'(xip_clk_div)),
                     .quad_en(lanes[i] == 2'b10));
       issue_xip_read(.addr(a), .rsp_tr(rsp_tr), .exp_resp(2'b00),
                      .check_data(1'b1), .exp_data(w));
@@ -518,7 +556,7 @@ class qspi_xip_contract_vseq extends qspi_xip_base_vseq;
         if (widths[w_idx] != 2'b00)
           preload_flash_word_msb(a, w);
         configure_xip(.cmd_lanes(2'b00), .addr_lanes(lanes[l_idx]), .data_lanes(2'b00),
-                      .addr_bytes_enc(widths[w_idx]), .read_opcode(8'h03), .clk_div(3'd1),
+                      .addr_bytes_enc(widths[w_idx]), .read_opcode(8'h03), .clk_div(3'(xip_clk_div)),
                       .quad_en(lanes[l_idx] == 2'b10));
         issue_xip_read(.addr(a), .rsp_tr(rsp_tr), .exp_resp(2'b00),
                        .check_data(1'b1), .exp_data(w));
@@ -542,7 +580,7 @@ class qspi_xip_contract_vseq extends qspi_xip_base_vseq;
       preload_flash_word_msb(a, w);
       configure_xip(.cmd_lanes(2'b00), .addr_lanes(2'b00), .data_lanes(lanes[i]),
                     .addr_bytes_enc(2'b01), .dummy_cycles(dummies[i]), .read_opcode(ops[i]),
-                    .clk_div(3'd1), .quad_en(lanes[i] == 2'b10));
+                    .clk_div(3'(xip_clk_div)), .quad_en(lanes[i] == 2'b10));
       issue_xip_read(.addr(a), .rsp_tr(rsp_tr), .exp_resp(2'b00),
                      .check_data(1'b1), .exp_data(w));
     end
@@ -557,7 +595,7 @@ class qspi_xip_contract_vseq extends qspi_xip_base_vseq;
       w = 32'hD000_0000 + d;
       preload_flash_word_msb(a, w);
       configure_xip(.addr_bytes_enc(2'b01), .dummy_cycles(4'(d)),
-                    .read_opcode((d == 0) ? 8'h03 : 8'h0B), .clk_div(3'd1));
+                    .read_opcode((d == 0) ? 8'h03 : 8'h0B), .clk_div(3'(xip_clk_div)));
       issue_xip_read(.addr(a), .rsp_tr(rsp_tr), .exp_resp(2'b00),
                      .check_data(1'b1), .exp_data(w));
     end
@@ -575,7 +613,7 @@ class qspi_xip_contract_vseq extends qspi_xip_base_vseq;
       preload_flash_word_msb(a, w);
       configure_xip(.cmd_lanes(2'b00), .addr_lanes(2'b10), .data_lanes(2'b10),
                     .addr_bytes_enc(2'b01), .mode_en(1'b1), .dummy_cycles(4'd4),
-                    .read_opcode(8'hEB), .mode_bits(m_vals[i]), .clk_div(3'd1), .quad_en(1'b1));
+                    .read_opcode(8'hEB), .mode_bits(m_vals[i]), .clk_div(3'(xip_clk_div)), .quad_en(1'b1));
       issue_xip_read(.addr(a), .rsp_tr(rsp_tr), .exp_resp(2'b00),
                      .check_data(1'b1), .exp_data(w));
     end
@@ -632,7 +670,7 @@ class qspi_xip_contract_vseq extends qspi_xip_base_vseq;
     preload_flash_word_msb(addr, word);
     configure_xip(.cmd_lanes(2'b00), .addr_lanes(addr_l), .data_lanes(data_l),
                   .addr_bytes_enc(2'b01), .mode_en(mode_en), .dummy_cycles(dummy),
-                  .read_opcode(op), .mode_bits(mbits), .clk_div(3'd1), .quad_en(quad_en));
+                  .read_opcode(op), .mode_bits(mbits), .clk_div(3'(xip_clk_div)), .quad_en(quad_en));
     issue_xip_read(.addr(addr), .rsp_tr(rsp_tr), .exp_resp(2'b00),
                    .check_data(1'b1), .exp_data(word));
   endtask
@@ -686,7 +724,7 @@ class qspi_xip_contract_vseq extends qspi_xip_base_vseq;
     axil_master_transaction rsp_tr;
     logic [31:0] rdata;
     clear_flash_memory();
-    configure_xip(.addr_bytes_enc(2'b01), .read_opcode(8'h03), .clk_div(3'd1), .int_en(5'h1F));
+    configure_xip(.addr_bytes_enc(2'b01), .read_opcode(8'h03), .clk_div(3'(xip_clk_div)), .int_en(5'h1F));
     for (int i = 0; i < 4; i++) begin
       logic [31:0] a, w;
       a = 32'h0000_A000 + (i * 4);
@@ -758,7 +796,7 @@ class qspi_xip_contract_vseq extends qspi_xip_base_vseq;
     end
     clear_flash_memory();
     preload_flash_word_msb(32'h0002_0200, 32'h600D_F00D);
-    configure_xip(.addr_bytes_enc(2'b01), .read_opcode(8'h03), .clk_div(3'd1));
+    configure_xip(.addr_bytes_enc(2'b01), .read_opcode(8'h03), .clk_div(3'(xip_clk_div)));
     issue_xip_read(.addr(32'h0002_0200), .rsp_tr(rsp_tr), .exp_resp(2'b00),
                    .check_data(1'b1), .exp_data(32'h600D_F00D));
   endtask
@@ -834,7 +872,7 @@ class qspi_xip_contract_vseq extends qspi_xip_base_vseq;
 
     // 2. XIP Read
     preload_flash_word_msb(32'h0005_0200, 32'hA1B2_C3D4);
-    configure_xip(.addr_bytes_enc(2'b01), .read_opcode(8'h03), .clk_div(3'd1));
+    configure_xip(.addr_bytes_enc(2'b01), .read_opcode(8'h03), .clk_div(3'(xip_clk_div)));
     issue_xip_read(.addr(32'h0005_0200), .rsp_tr(rsp_tr), .exp_resp(2'b00),
                    .check_data(1'b1), .exp_data(32'hA1B2_C3D4));
     wait_xip_quiescent(q_ok);
@@ -852,7 +890,7 @@ class qspi_xip_contract_vseq extends qspi_xip_base_vseq;
 
     // 4. Switch back to XIP Read
     preload_flash_word_msb(32'h0005_0204, 32'h5566_7788);
-    configure_xip(.addr_bytes_enc(2'b01), .read_opcode(8'h03), .clk_div(3'd1));
+    configure_xip(.addr_bytes_enc(2'b01), .read_opcode(8'h03), .clk_div(3'(xip_clk_div)));
     issue_xip_read(.addr(32'h0005_0204), .rsp_tr(rsp_tr), .exp_resp(2'b00),
                    .check_data(1'b1), .exp_data(32'h5566_7788));
   endtask
@@ -877,7 +915,7 @@ class qspi_xip_contract_vseq extends qspi_xip_base_vseq;
       seq_error_count++;
       `uvm_error("XIP_TC035_RST_PINS", "Interfaces did not quiesce after async reset")
     end
-    configure_xip(.addr_bytes_enc(2'b01), .read_opcode(8'h03), .clk_div(3'd1));
+    configure_xip(.addr_bytes_enc(2'b01), .read_opcode(8'h03), .clk_div(3'(xip_clk_div)));
     issue_xip_read(.addr(32'h0000_C004), .rsp_tr(rsp_tr), .exp_resp(2'b00),
                    .check_data(1'b1), .exp_data(32'h1212_3434));
   endtask
@@ -931,7 +969,7 @@ class qspi_xip_contract_vseq extends qspi_xip_base_vseq;
         preload_flash_word_msb(a, w);
         configure_xip(.cmd_lanes(prof_cmd[p]), .addr_lanes(prof_addr[p]), .data_lanes(prof_data[p]),
                       .addr_bytes_enc(addr_b), .mode_en(prof_men[p]), .dummy_cycles(prof_dum[p]),
-                      .read_opcode(prof_op[p]), .mode_bits(mb_targets[idx % 4]), .clk_div(3'd1),
+                      .read_opcode(prof_op[p]), .mode_bits(mb_targets[idx % 4]), .clk_div(3'(xip_clk_div)),
                       .cpol(idx[1]), .cpha(idx[0]), .quad_en(prof_qen[p]), .cs_delay(2'(idx % 4)));
         // rtl/xip.v:177-179 drops o_rvalid on !RREADY; keep RREADY=1 prior to RVALID assertion.
         issue_xip_read(.addr(a), .rsp_tr(rsp_tr), .exp_resp(2'b00),
@@ -1055,6 +1093,9 @@ class qspi_xip_contract_vseq extends qspi_xip_base_vseq;
 
   virtual task body();
     string cid;
+    int unsigned pa_val;
+    if ($value$plusargs("QSPI_XIP_CLK_DIV=%d", pa_val)) xip_clk_div = pa_val;
+    if ($value$plusargs("QSPI_XIP_B2B_GAP=%d", pa_val)) b2b_gap = pa_val;
     cid = canonical_xip_case(xip_case);
     case (cid)
       "XIP_TC_001": run_xip_smoke();

@@ -19,4 +19,5 @@ package qspi_test_pkg;
   `include "tb/tst/qspi_pio_test.sv"
   `include "tb/tst/qspi_dma_test.sv"
   `include "tb/tst/qspi_xip_test.sv"
+  `include "tb/tst/qspi_xip_vplan_test.sv"
 endpackage : qspi_test_pkg

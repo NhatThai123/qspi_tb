@@ -23,6 +23,9 @@ class qspi_env_cfg extends uvm_object;
   bit enable_irq_cov      = 1;
   bit enable_dma_cov      = 0;
   bit enable_xip_cov      = 0;
+  // Thu tu byte flash -> s_rdata (XIP): 1 = Little-Endian (VPlan TC_013), 0 = MSB-first (mo hinh RTL hien tai).
+  // Mac dinh 0 de cac case cu giu nguyen; XIP_TC_013 tu bat 1. Ep toan cuc: +QSPI_XIP_RDATA_ORDER=LE|BE
+  bit xip_rdata_le        = 0;
   bit enable_flash_agent  = 1;
   bit enable_dma_agent    = 0;
   bit enable_axil_agent   = 0;
